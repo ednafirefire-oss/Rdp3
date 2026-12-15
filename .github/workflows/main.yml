@@ -1,0 +1,263 @@
+name: "Samurai RDP - 50 Apps & Jogos"
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  samurai-rdp:
+    name: "Samurai Windows 2022 AnyDesk"
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - name: Iniciar Samurai RDP (50 Apps & Jogos com Icones Oficiais)
+        shell: pwsh
+        run: |
+          Write-Host "======================================================" -ForegroundColor Cyan
+          Write-Host "  SAMURAI RDP • 50+ APPS & JOGOS • ICONES OFICIAIS    " -ForegroundColor Yellow
+          Write-Host "======================================================" -ForegroundColor Cyan
+
+          # 1. Habilitar RDP Nativo e Audio
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop" -ErrorAction SilentlyContinue
+          Set-Service -Name "Audiosrv" -StartupType Automatic -ErrorAction SilentlyContinue
+          Start-Service -Name "Audiosrv" -ErrorAction SilentlyContinue
+          Enable-WindowsOptionalFeature -Online -FeatureName "DirectPlay" -All -NoRestart -ErrorAction SilentlyContinue
+
+          # 2. Senha do Usuario
+          $pw = "Samurai@2026!"
+          net user runneradmin "$pw" /add /y 2>$null
+          net user runneradmin "$pw" 2>$null
+          net localgroup administrators runneradmin /add 2>$null
+
+          # 3. Wallpaper Samurai Moon 4K
+          $wp = "C:\Windows\Web\Wallpaper\Windows\img0.jpg"
+          try {
+            Invoke-WebRequest -Uri "https://images.wallpapersden.com/image/download/samurai-moon-night-4k_bWhlaGqUmZqaraWkpJRmbmdlrWZlbWU.jpg" -OutFile $wp -UseBasicParsing
+            Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name Wallpaper -Value $wp
+            rundll32.exe user32.dll,UpdatePerUserSystemParameters 1, True
+          } catch {}
+
+          # 4. Instalar Google Chrome
+          try {
+            $ch = "$env:TEMP\chrome.exe"
+            Invoke-WebRequest -Uri "https://dl.google.com/chrome/install/latest/chrome_installer.exe" -OutFile $ch -UseBasicParsing
+            Start-Process $ch -ArgumentList "/silent /install" -Wait
+          } catch {}
+
+          # 5. Diretorios e Ferramenta de Icones
+          $desk = "C:\Users\Public\Desktop"
+          $iconDir = "C:\SamuraiIcons"
+          New-Item -Path $iconDir -ItemType Directory -Force | Out-Null
+
+          $wsh = New-Object -ComObject WScript.Shell
+          $chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+          if (-not (Test-Path $chrome)) { $chrome = "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" }
+
+          # Limpar Bloatware
+          Get-ChildItem -Path $desk -Include "*.lnk","*.url" -Recurse | Where-Object { $_.Name -match "Unity|Epic|Firefox|R 4|Roblox" } | Remove-Item -Force -ErrorAction SilentlyContinue
+
+          # Funcao para Baixar e Converter Icone Real do App (.ico)
+          function Get-OfficialIcon($domain, $outIco) {
+            if (Test-Path $outIco) { return }
+            $urls = @(
+              "https://icons.duckduckgo.com/ip3/$domain.ico",
+              "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://$domain&size=128",
+              "https://$domain/favicon.ico"
+            )
+            foreach ($u in $urls) {
+              try {
+                $wc = New-Object System.Net.WebClient
+                $wc.Headers.Add("User-Agent", "Mozilla/5.0")
+                $bytes = $wc.DownloadData($u)
+                if ($bytes -and $bytes.Length -gt 100) {
+                  if ($bytes[0] -eq 0 -and $bytes[1] -eq 0 -and $bytes[2] -eq 1) {
+                    [IO.File]::WriteAllBytes($outIco, $bytes)
+                    return
+                  }
+                  if ($bytes[0] -eq 0x89 -and $bytes[1] -eq 0x50) {
+                    $w = if ($bytes.Length -gt 24) { $bytes[19] } else { 32 }
+                    $h = if ($bytes.Length -gt 24) { $bytes[23] } else { 32 }
+                    $header = [byte[]](0,0, 1,0, 1,0, $w, $h, 0, 0, 1,0, 32,0)
+                    $len = [BitConverter]::GetBytes([uint32]$bytes.Length)
+                    $offset = [BitConverter]::GetBytes([uint32]22)
+                    $ico = [byte[]]::new(22 + $bytes.Length)
+                    [Buffer]::BlockCopy($header, 0, $ico, 0, 14)
+                    [Buffer]::BlockCopy($len, 0, $ico, 14, 4)
+                    [Buffer]::BlockCopy($offset, 0, $ico, 18, 4)
+                    [Buffer]::BlockCopy($bytes, 0, $ico, 22, $bytes.Length)
+                    [IO.File]::WriteAllBytes($outIco, $ico)
+                    return
+                  }
+                }
+              } catch {}
+            }
+          }
+
+          Write-Host "Criando 50+ Apps e Jogos com seus icones e fotos oficiais..." -ForegroundColor Cyan
+
+          # BlueStacks 5 (Com Instalador na Area de Trabalho)
+          try {
+            $bs = "$desk\BlueStacks 5.exe"
+            Invoke-WebRequest -Uri "https://ak-build.bluestacks.com/nxt_con/nxt_mac/installer/nxt_mac_x64/BlueStacksMicroInstaller.exe" -OutFile $bs -UseBasicParsing
+            Start-Process $bs -ArgumentList "--defaultPath -s" -ErrorAction SilentlyContinue
+          } catch {}
+
+          # Steam Oficial
+          try {
+            $st = "$env:TEMP\steam.exe"
+            Invoke-WebRequest -Uri "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe" -OutFile $st -UseBasicParsing
+            Start-Process $st -ArgumentList "/S" -Wait
+          } catch {}
+
+          # Discord Oficial
+          try {
+            $dc = "$desk\Discord Instalador.exe"
+            Invoke-WebRequest -Uri "https://dl.discordapp.net/distro/app/stable/win/x86/DiscordSetup.exe" -OutFile $dc -UseBasicParsing
+            Start-Process $dc -ArgumentList "-s" -ErrorAction SilentlyContinue
+          } catch {}
+
+          # Catalogo de Mais de 40 Web Apps e Jogos Populares
+          $appCatalog = @(
+            # JOGOS & EMULADORES
+            @{ Name = "Stardesk Cloud Gaming"; Url = "https://stardesk.net/app"; Domain = "stardesk.net" },
+            @{ Name = "GeForce NOW (Cloud Gaming)"; Url = "https://play.geforcenow.com"; Domain = "geforcenow.com" },
+            @{ Name = "Xbox Cloud Gaming"; Url = "https://www.xbox.com/play"; Domain = "xbox.com" },
+            @{ Name = "Poki Jogos Online"; Url = "https://poki.com"; Domain = "poki.com" },
+            @{ Name = "1v1.LOL (Battle Royale)"; Url = "https://1v1.lol"; Domain = "justbuild.lol" },
+            @{ Name = "Krunker.io (FPS 3D)"; Url = "https://krunker.io"; Domain = "krunker.io" },
+            @{ Name = "RetroArch (Jogos Retro)"; Url = "https://web.retroarch.com"; Domain = "libretro.com" },
+            @{ Name = "Slither.io"; Url = "https://slither.io"; Domain = "slither.io" },
+            @{ Name = "Agar.io"; Url = "https://agar.io"; Domain = "agar.io" },
+            @{ Name = "CrazyGames"; Url = "https://www.crazygames.com"; Domain = "crazygames.com" },
+            @{ Name = "Friv Jogos"; Url = "https://www.friv.com"; Domain = "friv.com" },
+            @{ Name = "Y8 Jogos"; Url = "https://www.y8.com"; Domain = "y8.com" },
+            @{ Name = "Roblox Web"; Url = "https://www.roblox.com"; Domain = "roblox.com" },
+
+            # STREAMING, VÍDEO & ANIME
+            @{ Name = "YouTube"; Url = "https://www.youtube.com"; Domain = "youtube.com" },
+            @{ Name = "Twitch"; Url = "https://www.twitch.tv"; Domain = "twitch.tv" },
+            @{ Name = "Netflix"; Url = "https://www.netflix.com"; Domain = "netflix.com" },
+            @{ Name = "TikTok"; Url = "https://www.tiktok.com"; Domain = "tiktok.com" },
+            @{ Name = "Crunchyroll"; Url = "https://www.crunchyroll.com"; Domain = "crunchyroll.com" },
+            @{ Name = "Disney Plus"; Url = "https://www.disneyplus.com"; Domain = "disneyplus.com" },
+            @{ Name = "Prime Video"; Url = "https://www.primevideo.com"; Domain = "primevideo.com" },
+            @{ Name = "Max HBO"; Url = "https://www.max.com"; Domain = "max.com" },
+            @{ Name = "Pluto TV"; Url = "https://pluto.tv"; Domain = "pluto.tv" },
+            @{ Name = "Kick Streaming"; Url = "https://kick.com"; Domain = "kick.com" },
+
+            # MÚSICA & ÁUDIO
+            @{ Name = "Spotify"; Url = "https://open.spotify.com"; Domain = "spotify.com" },
+            @{ Name = "YouTube Music"; Url = "https://music.youtube.com"; Domain = "music.youtube.com" },
+            @{ Name = "SoundCloud"; Url = "https://soundcloud.com"; Domain = "soundcloud.com" },
+            @{ Name = "Deezer"; Url = "https://www.deezer.com"; Domain = "deezer.com" },
+
+            # REDES SOCIAIS & MENSAGENS
+            @{ Name = "Discord Web"; Url = "https://discord.com/app"; Domain = "discord.com" },
+            @{ Name = "WhatsApp Web"; Url = "https://web.whatsapp.com"; Domain = "whatsapp.com" },
+            @{ Name = "Telegram Web"; Url = "https://web.telegram.org/k/"; Domain = "telegram.org" },
+            @{ Name = "Instagram"; Url = "https://www.instagram.com"; Domain = "instagram.com" },
+            @{ Name = "Twitter X"; Url = "https://x.com"; Domain = "x.com" },
+            @{ Name = "Reddit"; Url = "https://www.reddit.com"; Domain = "reddit.com" },
+            @{ Name = "Pinterest"; Url = "https://www.pinterest.com"; Domain = "pinterest.com" },
+
+            # IA, DESIGN & UTILITÁRIOS
+            @{ Name = "ChatGPT"; Url = "https://chatgpt.com"; Domain = "openai.com" },
+            @{ Name = "Canva"; Url = "https://www.canva.com"; Domain = "canva.com" },
+            @{ Name = "Photopea Photoshop"; Url = "https://www.photopea.com"; Domain = "photopea.com" },
+            @{ Name = "Google Drive"; Url = "https://drive.google.com"; Domain = "drive.google.com" },
+            @{ Name = "Notion"; Url = "https://www.notion.so"; Domain = "notion.so" },
+            @{ Name = "GitHub"; Url = "https://github.com"; Domain = "github.com" },
+            @{ Name = "Speedtest (10 Gbps)"; Url = "https://www.speedtest.net"; Domain = "speedtest.net" }
+          )
+
+          foreach ($app in $appCatalog) {
+            try {
+              $lnk = $wsh.CreateShortcut("$desk\$($app.Name).lnk")
+              $lnk.TargetPath = $chrome
+              $lnk.Arguments = "--app=$($app.Url) --start-maximized"
+              
+              # Obter e associar a foto/icone oficial do app
+              $ico = "$iconDir\$($app.Domain).ico"
+              Get-OfficialIcon $app.Domain $ico
+              if (Test-Path $ico) {
+                $lnk.IconLocation = "$ico, 0"
+              }
+              $lnk.Save()
+            } catch {}
+          }
+
+          # Ferramentas Nativas do Windows com seus Icones Proprios
+          $sysTools = @(
+            @{ Name = "Calculadora"; Target = "calc.exe"; Icon = "calc.exe, 0" },
+            @{ Name = "Bloco de Notas"; Target = "notepad.exe"; Icon = "notepad.exe, 0" },
+            @{ Name = "Paint Desenho"; Target = "mspaint.exe"; Icon = "mspaint.exe, 0" },
+            @{ Name = "Gerenciador de Tarefas"; Target = "taskmgr.exe"; Icon = "taskmgr.exe, 0" },
+            @{ Name = "Prompt de Comando (CMD)"; Target = "cmd.exe"; Icon = "cmd.exe, 0" },
+            @{ Name = "PowerShell Terminal"; Target = "powershell.exe"; Icon = "powershell.exe, 0" },
+            @{ Name = "Explorador de Arquivos"; Target = "explorer.exe"; Icon = "explorer.exe, 0" },
+            @{ Name = "Painel de Controle"; Target = "control.exe"; Icon = "control.exe, 0" }
+          )
+          foreach ($tool in $sysTools) {
+            try {
+              $lnk = $wsh.CreateShortcut("$desk\$($tool.Name).lnk")
+              $lnk.TargetPath = $tool.Target
+              $lnk.IconLocation = $tool.Icon
+              $lnk.Save()
+            } catch {}
+          }
+
+          # Forcar atualizacao do cache de icones do Windows
+          ie4uinit.exe -show 2>$null
+
+          # 6. Instalar AnyDesk Oficial
+          Write-Host "Instalando AnyDesk..." -ForegroundColor Cyan
+          $ad = "C:\AnyDesk\AnyDesk.exe"
+          $adFile = "$env:TEMP\AnyDesk.exe"
+          Invoke-WebRequest -Uri "https://download.anydesk.com/AnyDesk.exe" -OutFile $adFile -UseBasicParsing
+          Start-Process $adFile -ArgumentList "--install C:\AnyDesk --start-with-win --silent"
+
+          for ($i = 0; $i -lt 30 -and -not (Test-Path $ad); $i++) { Start-Sleep -Seconds 2 }
+          if (-not (Test-Path $ad)) {
+            $ad = "$env:ProgramFiles (x86)\AnyDesk\AnyDesk.exe"
+            if (-not (Test-Path $ad)) { $ad = "$env:ProgramFiles\AnyDesk\AnyDesk.exe" }
+          }
+
+          Start-Sleep -Seconds 8
+          Set-Service -Name "AnyDesk" -StartupType Automatic -ErrorAction SilentlyContinue
+          Start-Service -Name "AnyDesk" -ErrorAction SilentlyContinue
+
+          cmd.exe /c "echo $pw | `"$ad`" --set-password"
+          Start-Sleep -Seconds 5
+
+          $id = ""
+          for ($i = 0; $i -lt 15 -and -not $id; $i++) {
+            $id = (& $ad --get-id | Out-String).Trim()
+            if (-not $id) { Start-Sleep -Seconds 3 }
+          }
+
+          if (-not $id -and (Test-Path "$env:ProgramData\AnyDesk\system.conf")) {
+            $m = (Get-Content "$env:ProgramData\AnyDesk\system.conf" | Select-String "ad.anynet.id=(\d+)")
+            if ($m) { $id = $m.Matches.Groups[1].Value }
+          }
+
+          Start-Process $ad -ArgumentList "--tray" -WindowStyle Hidden -ErrorAction SilentlyContinue
+
+          Write-Host ""
+          Write-Host "==========================================" -ForegroundColor Green
+          Write-Host "   SAMURAI RDP PRONTO PARA CONECTAR!      " -ForegroundColor Green
+          Write-Host "==========================================" -ForegroundColor Green
+          Write-Host "ID ANYDESK : $id" -ForegroundColor Yellow
+          Write-Host "SENHA      : $pw" -ForegroundColor Yellow
+          Write-Host "APPS       : 50+ JOGOS E APPS COM ICONES REAIS" -ForegroundColor Cyan
+          Write-Host "==========================================" -ForegroundColor Green
+          Write-Host ""
+
+          # 7. Manter Online por 345 minutos (5h45m)
+          Write-Host "PC ONLINE! Conecte agora pelo AnyDesk..." -ForegroundColor Green
+          $limite = (Get-Date).AddMinutes(345)
+          while ((Get-Date) -lt $limite) {
+            Start-Sleep -Seconds 60
+            Write-Host "Samurai RDP Online e Ativo..."
+          }
