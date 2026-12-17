@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Samurai RDP — Painel</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#0b1020;color:#edf2ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#1b2b50 0,#0b1020 58%)}
+main{width:min(100%,560px);padding:30px;border:1px solid #293858;border-radius:22px;background:#111a2dcc;box-shadow:0 24px 80px #0008}
+.tag{display:inline-block;padding:6px 10px;border-radius:99px;background:#183c35;color:#80e2bd;font-size:12px;font-weight:700;letter-spacing:.08em}
+h1{font-size:clamp(28px,6vw,40px);margin:18px 0 10px}p{color:#b8c4dc;line-height:1.6}
+.actions{display:grid;gap:12px;margin:26px 0 18px}
+a{display:block;text-align:center;text-decoration:none;padding:15px 18px;border-radius:12px;font-weight:750}
+.primary{background:#7c9cff;color:#091126}.secondary{border:1px solid #405174;color:#e5ecff}
+.note{font-size:13px;border-left:3px solid #e6b85c;padding:10px 13px;background:#2a2418;border-radius:6px;color:#e9d8ad}
+footer{font-size:12px;color:#8391ac;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+<span class="tag">PAINEL SAMURAI RDP</span>
+<h1>Seu painel de acesso</h1>
+<p>Use este painel para abrir o GitHub Actions e iniciar a criação do ambiente Windows temporário.</p>
+<div class="actions">
+<a class="primary" href="https://github.com/ednafirefire-oss/Rdp3/actions/workflows/main.yml">Abrir e iniciar o RDP no GitHub</a>
+<a class="secondary" href="https://github.com/ednafirefire-oss/Rdp3/actions">Ver execuções e status</a>
+</div>
+<div class="note"><strong>Importante:</strong> o Windows é temporário e funciona somente enquanto a execução estiver ativa. Este site é apenas um painel; não mantém um computador Windows ligado 24 horas.</div>
+<footer>Samurai RDP · Painel estático · Não coloque senhas ou chaves neste site.</footer>
+</main>
+</body>
+</html>
